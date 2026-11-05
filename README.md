@@ -25,6 +25,10 @@ The map is mobile-friendly, built with Leaflet, and can be deployed for free on 
 - **Simple Sharing:** A QR code is automatically generated in the menu for easy sharing.
 - **Mobile-first controls:** Switch safety layers and find your location with thumb-friendly controls.
 - **Child safety points:** Add locally verified risks such as traffic, poor visibility, dark roads, water hazards, and sudden crossings.
+- **Audience-specific guidance:** Switch between instructions for children and for parents or community members.
+- **Community-sourced safety:** Turn interviews with police officers, children, parents, and residents into practical everyday safety guidance.
+- **Pending-location workflow:** Keep unverified reports in CSV without guessing their map position, and show how many still need location confirmation.
+- **Public phone layer:** Record public telephones that may be useful during emergencies.
 
 ## How It Works
 
