@@ -9,7 +9,7 @@ export default {
   review: true,
   // 「いまいる場所を送る」を使うかどうか。false にするとボタンが消えます。
   shareLocation: true,
-  updated: "2026年12月24日",
+  updated: "2026年12月25日",
   repository: "https://github.com/ryorig/kidssafe",
   publicPhoneSearch: "https://www.ntt-west.co.jp/ptd/map/search/addrlist/36342/",
   publicPhoneHowto: "https://www.ntt-west.co.jp/ptd/mag_public/kind.html",
