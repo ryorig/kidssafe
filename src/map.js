@@ -137,9 +137,9 @@ export const createMap = (container, config, { onSelect, onCluster, onDrag }) =>
   // 説明のカードに隠れない位置へ寄せる
   const pad = () => {
     if (matchMedia("(min-width: 900px)").matches) return { top: 160, left: 480, right: 90, bottom: 70 };
-    const free = mapHeight() - 130;
-    return { top: 150, left: 50, right: 50, bottom: Math.min(mapHeight() * 0.62, Math.max(0, free - 60)) };
+    return { top: 16, left: 50, right: 50, bottom: document.querySelector("#card").offsetHeight + 16 };
   };
+  const onScreen = (p) => { const { x, y } = map.project(p), c = map.getContainer(); return x > 20 && x < c.clientWidth - 20 && y > 170 && y < c.clientHeight - 40; };
   return {
     raw: map,
     setItems(list) { items = list; for (const [k, m] of drawn) { m.remove(); drawn.delete(k); } drawShapes(); queue(); },
@@ -147,10 +147,21 @@ export const createMap = (container, config, { onSelect, onCluster, onDrag }) =>
       selected = id;
       const it = items.find((i) => i.id === id);
       if (it?.pos && move) {
-        if (ends(it)) { const b = new maplibregl.LngLatBounds(); it.path.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: pad(), maxZoom: 16 }); }
-        else map.easeTo({ center: it.pos, zoom: Math.max(map.getZoom(), 15), padding: pad() });
+        const p = pad();
+        let zoom = Math.max(map.getZoom(), 15);
+        if (ends(it)) { const b = new maplibregl.LngLatBounds(); it.path.forEach((q) => b.extend(q)); zoom = map.cameraForBounds(b, { padding: p, maxZoom: 16 })?.zoom ?? 15; } // 道の区間は、全体が入る大きさにする
+        map.easeTo({ center: it.pos, zoom, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] });
       }
       queue();
+    },
+    // いま見えている範囲に1つもないときだけ、全部が入るように動かす。動かしたら true
+    showItems() {
+      const at = items.filter((i) => i.pos);
+      if (!at.length || at.some((i) => onScreen(i.pos))) return false;
+      const b = new maplibregl.LngLatBounds();
+      at.forEach((i) => b.extend(i.pos));
+      map.fitBounds(b, { padding: { top: 210, bottom: 90, left: 50, right: 80 }, maxZoom: 15 });
+      return true;
     },
     fitAll() {
       const b = new maplibregl.LngLatBounds();

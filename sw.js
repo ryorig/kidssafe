@@ -1,8 +1,8 @@
 // 電波の弱い山あいでも開けるように、一度見た画面と地図を端末に残します。
 // プログラムを変えたときは VERSION の数字を上げてください（data/ のCSVだけなら不要です）。
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `shell-${VERSION}`, TILES = "tiles";
-const FILES = ["./", "./index.html", "./config.js", "./src/app.js", "./src/map.js", "./src/sign.js", "./src/icons.js", "./src/when.js", "./src/csv.js", "./src/style.css", "./vendor/fonts/fonts.css", "./vendor/qrcode.mjs", "./vendor/maplibre/maplibre-gl.css", "./vendor/maplibre/maplibre-gl.mjs", "./vendor/maplibre/maplibre-gl-worker.mjs", "./vendor/maplibre/maplibre-gl-shared.mjs", "./data/layers.csv", "./data/hazards.csv", "./data/helps.csv", "./assets/icon.svg", "./manifest.webmanifest"];
+const FILES = ["./", "./index.html", "./config.js", "./src/app.js", "./src/map.js", "./src/sign.js", "./src/icons.js", "./src/when.js", "./src/csv.js", "./src/steps.js", "./src/style.css", "./vendor/fonts/fonts.css", "./vendor/qrcode.mjs", "./vendor/maplibre/maplibre-gl.css", "./vendor/maplibre/maplibre-gl.mjs", "./vendor/maplibre/maplibre-gl-worker.mjs", "./vendor/maplibre/maplibre-gl-shared.mjs", "./data/layers.csv", "./data/hazards.csv", "./data/helps.csv", "./assets/icon.svg", "./manifest.webmanifest"];
 const MAX_TILES = 600;
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

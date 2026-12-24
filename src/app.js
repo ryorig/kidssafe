@@ -3,6 +3,7 @@ import { loadCSV } from "./csv.js";
 import { ICONS } from "./icons.js";
 import { conditionsAt, LABELS } from "./when.js";
 import { signElement } from "./sign.js";
+import { ADVICE, STEPS } from "./steps.js";
 import qrcode from "../vendor/qrcode.mjs";
 
 const $ = (s) => document.querySelector(s);
@@ -27,7 +28,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* 保存できない端末ではそのまま使う */ } },
 };
 
-const state = { view: "map", mode: "child", on: new Set(), items: [], layers: [], me: null, selected: null, now: [] };
+const state = { view: "map", mode: "child", on: new Set(), only: null, items: [], layers: [], me: null, selected: null, now: [], back: null };
 let map = null;
 const desktop = matchMedia("(min-width: 900px)");
 
@@ -50,7 +51,7 @@ const meters = (a, b) => {
 const far = (m) => (m >= 9950 ? `約${Math.round(m / 1000).toLocaleString("ja-JP")}km` : m < 950 ? `約${Math.max(10, Math.round(m / 10) * 10)}m` : `約${(m / 1000).toFixed(1)}km`);
 const layerOf = (kind) => state.layers.find((l) => l["名称"] === kind);
 const hazards = () => state.items.filter((i) => i.shape === "warn");
-const visible = (i) => i.kinds.some((k) => state.on.has(k));
+const visible = (i) => (state.only ? i.kinds.includes(state.only) : i.kinds.some((k) => state.on.has(k)));
 
 /* ---------- 画面の切り替え ---------- */
 const setView = (view) => {
@@ -58,7 +59,8 @@ const setView = (view) => {
   document.body.dataset.view = view;
   document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   if (view === "sos") renderSos();
-  if (view === "list") $("#listview").scrollTop = 0;
+  if (view === "list") $("#listview").scrollTop = state.back ?? 0;
+  if (view !== "map") state.back = null;
   if (view === "map") map?.resize();
 };
 const setMode = (mode) => {
@@ -66,24 +68,44 @@ const setMode = (mode) => {
   document.body.dataset.mode = mode;
   store.set("kidssafe-mode", mode);
   document.querySelectorAll("[data-mode-button]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modeButton === mode)));
-  renderSigns(); renderNow(); renderList();
+  renderSigns(); renderNow(); renderList(); renderSos();
+  $("[data-tab=sos] b").textContent = mode === "adult" ? "助けるとき" : "こまったとき";
+  $("#sosview").setAttribute("aria-label", mode === "adult" ? "助けるとき" : "こまったとき");
   if (state.selected) renderCard(state.selected);
 };
 let toastTimer;
 const toast = (text, ms = 4500) => { const t = $("#toast"); t.textContent = text; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), ms); };
 
-/* ---------- 標識の切り替え ---------- */
+/* ---------- 記号の一覧（押すと、その記号だけを出す。もう一度押すと元にもどる） ---------- */
 const signFor = (kind, size) => {
   const l = layerOf(kind);
   const shape = l["区分"] === "きけん" ? "warn" : kind === "避難場所" ? "exit" : "guide";
   return signElement({ shape, icon: l.icon }, { size });
 };
 const renderSigns = () => {
+  const box = $("#signs"), x = box.scrollLeft;
   const make = (l) => h("button", {
-    type: "button", class: "signkey", "aria-pressed": String(state.on.has(l["名称"])),
-    onclick: () => { state.on.has(l["名称"]) ? state.on.delete(l["名称"]) : state.on.add(l["名称"]); refresh(); },
-  }, signFor(l["名称"]), h("span", {}, state.mode === "adult" ? l["おとな向け名称"] : l["名称"]));
-  $("#signs").replaceChildren(...state.layers.map(make));
+    type: "button", class: "signkey", "aria-pressed": String(state.only === l["名称"]), onclick: () => showOnly(state.only === l["名称"] ? null : l["名称"]),
+  }, signFor(l["名称"]), h("span", {}, kindName(l["名称"])));
+  box.replaceChildren(...state.layers.map(make));
+  box.classList.toggle("is-only", !!state.only);
+  box.scrollLeft = x;
+  const on = box.querySelector("[aria-pressed=true]"); // 選んだ記号が画面の外なら、見える所まで動かす
+  if (on && (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  const bar = $("#only");
+  bar.hidden = !state.only;
+  bar.replaceChildren(...(state.only ? onlyNote() : []));
+};
+const kindName = (kind) => (state.mode === "adult" ? layerOf(kind)["おとな向け名称"] : kind);
+const onlyNote = () => {
+  const list = state.items.filter(visible), off = list.filter((i) => !i.pos).length;
+  return [h("span", {}, h("b", {}, `「${kindName(state.only)}」だけ`), `　地図に${list.length - off}か所${off ? `、リストに${list.length}か所` : ""}`), h("button", { type: "button", onclick: () => showOnly(null) }, "もとにもどす")];
+};
+const showOnly = (kind) => {
+  state.only = kind;
+  if (state.selected) closeCard();
+  refresh();
+  if (kind && map?.showItems() && track.mode === "follow") setTrack("show");
 };
 const renderNow = () => {
   const el = $("#now");
@@ -100,9 +122,12 @@ const mainIcon = (i) => layerOf(i.kinds[0]).icon;
 const details = (i) => {
   if (i.shape !== "warn") {
     return [
-      h("p", { class: "say" }, i.kinds[0] === "AED" ? "人がたおれていたら、大人をよんで、AEDを持ってきてもらおう。" : i.kinds[0] === "避難場所" ? "災害のとき、町が開くにげる場所です。" : "こまったときに、大人がいる場所です。"),
+      h("p", { class: "say" }, i.kinds[0] === "公衆電話" ? "スマホがなくても、電話をかけられる場所です。110番と119番は、お金がいりません。" : i.kinds[0] === "AED" ? "人がたおれていたら、大人をよんで、AEDを持ってきてもらおう。" : i.kinds[0] === "避難場所" ? "災害のとき、町が開くにげる場所です。" : "こまったときに、大人がいる場所です。"),
       h("dl", {}, fact("使える時間", i.hours), fact("住所", i.address), fact("対象の災害", i.disaster), fact("メモ", i.note), fact("情報源", i.source), fact("更新日", i.updated)),
+      i.pos ? null : h("p", { class: "note" }, "正確な場所を確認中のため、地図には出していません。"),
+      i.kinds[0] === "公衆電話" ? h("p", { class: "note" }, "公衆電話は、なくなることがあります。家の人と一度見に行って、確かめておこう。") : null,
       i.url ? h("p", {}, link(i.url, "もとの資料を見る")) : null,
+      i.kinds[0] === "公衆電話" ? h("p", {}, link(config.publicPhoneSearch, "ほかの公衆電話をさがす（NTT西日本）")) : null,
     ];
   }
   const adult = state.mode === "adult";
@@ -121,17 +146,18 @@ const cardShell = (...kids) => {
   document.body.classList.add("has-card");
 };
 const renderCard = (i) => cardShell(
+  state.back !== null ? h("button", { type: "button", class: "toback", onclick: () => { const y = state.back; closeCard(); state.back = y; setView("list"); } }, icon("back"), "リストにもどる") : null,
   h("header", { class: "card-head" }, h("div", { class: "card-signs" }, i.kinds.map((k) => signFor(k, "big"))), h("div", {}, h("h2", {}, i.name), h("p", {}, i.area + (state.me && i.pos ? `　いまいる場所から${far(meters(state.me, i.pos))}` : "")))),
   ...details(i),
 );
 const closeCard = () => {
   $("#card").hidden = true; document.body.classList.remove("has-card");
-  state.selected = null; map?.select(null);
+  state.selected = null; state.back = null; map?.select(null);
   history.replaceState(null, "", location.pathname + location.search);
 };
 const select = (i, opt) => {
   state.selected = i;
-  i.kinds.some((k) => state.on.has(k)) || (state.on.add(i.kinds[0]), refresh());
+  if (!visible(i)) { state.only = null; if (!visible(i)) state.only = i.kinds[0]; refresh(); }
   if (state.view !== "map" && !desktop.matches) setView("map");
   renderCard(i);
   if (track.mode === "follow" && state.me) setTrack("show"); // 選んだ場所を見ている間は、追いかけない
@@ -140,11 +166,11 @@ const select = (i, opt) => {
 };
 
 /* ---------- リスト ---------- */
-const row = (i) => h("li", {}, h("button", { type: "button", class: "row", onclick: () => select(i) },
+// 記号と名前だけを出す。説明は、押したときに地図の上に出る。hours は「こまったとき」で使える時間を添えるとき
+const row = (i, { hours = false } = {}) => h("li", {}, h("button", { type: "button", class: "row", onclick: () => { const y = state.view === "list" && !desktop.matches ? $("#listview").scrollTop : null; select(i); state.back = y; if (y !== null) renderCard(i); } },
   signFor(i.kinds[0]),
-  h("span", { class: "row-text" }, h("strong", {}, i.name), h("span", {}, i.shape === "warn" ? (state.mode === "adult" ? i.adult : i.child) : [i.hours, i.disaster].filter(Boolean).join("　")),
-    i.pos ? (state.me ? h("em", {}, far(meters(state.me, i.pos))) : null) : h("em", { class: "pending" }, i.shape === "warn" ? "場所を確認中" : "地図には未掲載"))));
-const group = (title, items, lead) => (items.length ? h("section", { class: "group" }, h("h2", {}, title), lead ? h("p", {}, lead) : null, h("ul", {}, items.map(row))) : null);
+  h("span", { class: "row-text" }, h("strong", {}, i.name), hours && i.hours ? h("span", {}, i.hours) : null, state.me && i.pos ? h("em", {}, far(meters(state.me, i.pos))) : null), icon("next")));
+const group = (title, items) => (items.length ? h("section", { class: "group" }, h("h2", {}, title), h("ul", {}, items.map((i) => row(i)))) : null);
 const renderList = () => {
   const list = state.items.filter(visible);
   const kids = [];
@@ -153,15 +179,15 @@ const renderList = () => {
     const near = list.filter((i) => i.pos).sort((a, b) => meters(state.me, a.pos) - meters(state.me, b.pos));
     kids.push(group("いまいる場所から近い順", near), group("場所を確認中", list.filter((i) => !i.pos)));
   } else {
-    const words = state.now.filter((c) => nowItems.some((i) => i.when.includes(c))).map((c) => LABELS[c]).join("と");
-    kids.push(group("いま、とくに気をつける場所", nowItems, words && `いまは${words}です。`));
+    kids.push(group("いま、とくに気をつける場所", nowItems));
     const rest = list.filter((i) => !i.now);
     const areas = [...new Set(rest.map((i) => i.area))].sort((a, b) => AREA_ORDER.indexOf(a) - AREA_ORDER.indexOf(b));
     areas.forEach((a) => kids.push(group(a, rest.filter((i) => i.area === a))));
   }
   $("#listview").replaceChildren(
-    h("div", { class: "panel-head" }, h("h2", {}, "通る道をたしかめよう"), h("button", { type: "button", class: "plain", onclick: () => (track.mode === "off" ? startTrack() : stopTrack()) }, icon("here"), track.mode === "off" ? "近い順にする" : "近い順をやめる")),
-    ...(list.length ? kids.filter(Boolean) : [h("p", { class: "empty" }, "標識がすべて消えています。上の標識を押すと、場所が出ます。")]),
+    h("div", { class: "panel-head" }, h("h2", {}, "場所のリスト"), h("button", { type: "button", class: "plain", onclick: () => (track.mode === "off" ? startTrack() : stopTrack()) }, icon("here"), track.mode === "off" ? "近い順にする" : "近い順をやめる")),
+    state.only ? h("div", { class: "only" }, ...onlyNote()) : "",
+    ...kids.filter(Boolean),
   );
 };
 const AREA_ORDER = ["神領", "広野", "阿野", "阿川", "鬼籠野", "下分", "上分"];
@@ -262,24 +288,42 @@ const share = async (out) => {
     h("p", { class: "note" }, "まだ送られていません。相手をえらんで送ったあと、返事が来るか確かめよう。"),
   );
 };
+const adultSteps = () => [
+  h("div", { class: "sos-lead" }, icon("stop"), h("div", {}, h("h2", {}, "子どもを助けるとき"), h("p", {}, "命があぶないと思ったら、まず電話してください。"))),
+  callButtons(),
+  h("section", { class: "block" }, h("h2", {}, "どうしましたか"), STEPS.map((s) => h("details", { class: "steps", name: "steps" },
+    h("summary", {}, icon(s.icon), h("span", {}, s.title)),
+    h("ol", {}, s.steps.map((t) => h("li", {}, t))),
+    s.aed ? h("button", { type: "button", class: "plain", onclick: () => { setView("map"); showOnly("AED"); } }, icon("aed"), "AEDの場所を地図で見る") : null,
+    s.note ? h("p", {}, s.note) : null,
+    h("p", { class: "note" }, "もとの資料：", link(s.url, s.source))))),
+  h("section", { class: "block" }, h("h2", {}, "病院に行くか迷ったら"),
+    h("a", { class: "call advice", href: `tel:${encodeURIComponent(ADVICE.short)}` }, h("b", {}, ADVICE.short), h("span", {}, ADVICE.name, h("br"), ADVICE.hours)),
+    h("p", { class: "note" }, `${ADVICE.who}つながらないときは `, h("a", { href: `tel:${ADVICE.tel}` }, ADVICE.tel), "。", link(ADVICE.url, "くわしく見る（徳島県）"))),
+];
+const callButtons = () => h("div", { class: "calls" },
+  h("a", { href: "tel:110", class: "call" }, h("b", {}, "110"), h("span", {}, "けいさつ", h("br"), "こわい人・事故")),
+  h("a", { href: "tel:119", class: "call" }, h("b", {}, "119"), h("span", {}, "消防・救急", h("br"), "けが・火事")));
 const renderSos = () => {
-  const helps = state.items.filter((i) => i.kinds[0] === "たよれる場所" && i.pos);
-  const out = h("div", { class: "share-out" }), helpList = h("ul");
+  const adult = state.mode === "adult";
+  const of = (kind) => state.items.filter((i) => i.kinds[0] === kind && i.pos);
+  const helps = of("たよれる場所"), phones = of("公衆電話");
+  const out = h("div", { class: "share-out" }), helpList = h("ul"), phoneList = h("ul");
   sortHelps = () => {
     const from = state.me ?? sosPos;
-    if (from) helps.sort((a, b) => meters(from, a.pos) - meters(from, b.pos));
-    helpList.replaceChildren(...helps.map(row));
+    if (from) [helps, phones].forEach((l) => l.sort((a, b) => meters(from, a.pos) - meters(from, b.pos)));
+    helpList.replaceChildren(...helps.map((i) => row(i, { hours: true })));
+    phoneList.replaceChildren(...phones.map((i) => row(i, { hours: true })));
   };
   sortHelps();
   put($("#sosview"),
-    h("div", { class: "sos-lead" }, icon("stop"), h("div", {}, h("h2", {}, "まず、近くの大人をよぼう"), h("p", {}, "お店や家の人でもだいじょうぶ。大きな声で「助けて」と言おう。"))),
-    h("div", { class: "calls" },
-      h("a", { href: "tel:110", class: "call" }, h("b", {}, "110"), h("span", {}, "けいさつ", h("br"), "こわい人・事故")),
-      h("a", { href: "tel:119", class: "call" }, h("b", {}, "119"), h("span", {}, "消防・救急", h("br"), "けが・火事"))),
-    h("p", { class: "note" }, "「何があったか」と「どこにいるか」を伝えよう。場所は、近くの橋やお店の名前で伝わります。"),
+    ...(adult ? adultSteps() : [
+      h("div", { class: "sos-lead" }, icon("stop"), h("div", {}, h("h2", {}, "まず、近くの大人をよぼう"), h("p", {}, "お店や家の人でもだいじょうぶ。大きな声で「助けて」と言おう。"))),
+      callButtons(),
+      h("p", { class: "note" }, "「何があったか」と「どこにいるか」を伝えよう。場所は、近くの橋やお店の名前で伝わります。")]),
     config.shareLocation ? h("section", { class: "block" },
-      h("h2", {}, "家の人に、いまいる場所を送る"),
-      h("p", {}, "ボタンを押したときだけ場所を調べます。送る相手は自分でえらびます。"),
+      h("h2", {}, adult ? "いまいる場所を伝える" : "家の人に、いまいる場所を送る"),
+      h("p", {}, adult ? "電話で場所を聞かれたときに使えます。近くの目印と地図のリンクが出ます。" : "ボタンを押したときだけ場所を調べます。送る相手は自分でえらびます。"),
       h("button", { type: "button", class: "big-button", onclick: () => share(out) }, icon("here"), "いまいる場所を調べる"), out) : null,
     h("section", { class: "block" }, h("h2", {}, "大人がいる場所"), helpList),
     h("section", { class: "block" }, h("h2", {}, "公衆電話のかけ方"),
@@ -287,7 +331,8 @@ const renderSos = () => {
       h("dl", { class: "phone" },
         h("dt", {}, "110番・119番"), h("dd", {}, "お金はいりません。受話器を上げて、赤いボタンがあれば押してから、110か119を押します。"),
         h("dt", {}, "家にかける"), h("dd", {}, "受話器を上げて、10円玉か100円玉を入れてから番号を押します。100円玉は、おつりが出ません。")),
-      h("p", {}, link(config.publicPhoneSearch, "神山町の公衆電話の場所をさがす（NTT西日本）")),
+      phones.length ? h("h3", {}, "公衆電話がある場所") : null, phoneList,
+      h("p", {}, link(config.publicPhoneSearch, "ほかの公衆電話をさがす（NTT西日本）")),
       h("p", { class: "note" }, "公衆電話は、なくなっていることがあります。家の人と一度見に行って、場所を確かめておこう。")),
   );
 };
@@ -306,8 +351,9 @@ const renderAbout = () => {
     h("ul", {}, h("li", {}, "子ども：出かける前に、通る道を確かめる"), h("li", {}, "家の人：通学路や遊び場を、子どもと一緒に話す"), h("li", {}, "学校・地域：見守りや安全の授業で使う")),
     h("h3", {}, "標識の見方"),
     h("p", { class: "legend" }, signElement({ shape: "warn", icon: "eye" }), "黄色いひし形は、気をつける場所"),
-    h("p", { class: "legend" }, signElement({ shape: "guide", icon: "people" }), "青い四角は、助けてもらえる場所やAED"),
+    h("p", { class: "legend" }, signElement({ shape: "guide", icon: "people" }), "青い四角は、助けてもらえる場所、公衆電話、AED"),
     h("p", { class: "legend" }, signElement({ shape: "exit", icon: "exit" }), "緑の四角は、災害のときの避難場所"),
+    h("p", {}, "地図の上にならぶ記号を押すと、その記号だけが出ます。もう一度押すと、もとにもどります。AEDと避難場所は、記号を押したときに出ます。"),
     h("h3", {}, "のっている情報"),
     h("p", {}, `気をつける場所は${hz.length}件で、${onMap}件を地図に出しています。聞き取りをもとにしていて、現地での確認はこれからです。「おおよそ」の場所は、点線の円や、黄色と黒の線で示しています。`),
     h("p", {}, "この地図は安全を約束するものではありません。のっていない危険もあります。現地の標識や天気、交通の様子を優先してください。"),
@@ -343,13 +389,13 @@ const start = async () => {
   $("#title").replaceChildren(h("span", {}, config.area), h("span", {}, config.title.replace(config.area, "")));
   $("#review").hidden = !config.review;
   $("#open-about").innerHTML = ICONS.info;
-  [["map", "地図", "map"], ["list", "リスト", "list"], ["sos", "こまったとき", "stop"]].forEach(([k, t, i]) => $(`[data-tab=${k}]`).append(icon(i), t));
+  [["map", "地図", "map"], ["list", "リスト", "list"], ["sos", "こまったとき", "stop"]].forEach(([k, t, i]) => $(`[data-tab=${k}]`).append(icon(i), h("b", {}, t), k === "sos" ? h("small", {}, "110番・119番") : ""));
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.tab)));
   document.querySelectorAll("[data-mode-button]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.modeButton)));
   $("#open-about").addEventListener("click", () => { renderAbout(); $("#about").showModal(); });
   $("#about").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $("#away button").addEventListener("click", () => { setTrack("show"); map?.fitAll(); });
-  $("#now").addEventListener("click", () => setView("list"));
+  $("#now").addEventListener("click", () => { if (state.only) showOnly(null); setView("list"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#card").hidden) closeCard(); });
 
   const [layers, hz, hp] = await Promise.all(["layers", "hazards", "helps"].map((f) => loadCSV(`./data/${f}.csv`)));
@@ -357,7 +403,7 @@ const start = async () => {
   state.layers.filter((l) => l["最初から表示"] === "はい").forEach((l) => state.on.add(l["名称"]));
   state.items = [...hz.records.map(hazard), ...hp.records.map(help)];
   const test = new URLSearchParams(location.search).get("at"); // ?at=2026-07-01T12:00+09:00 で時刻を変えて確認できる
-  state.now = conditionsAt(test ? new Date(test) : new Date(), config.center[1], config.center[0]);
+  state.now = conditionsAt(test ? new Date(test.replace(" ", "+")) : new Date(), config.center[1], config.center[0]);
   state.items.forEach((i) => { i.now = i.when.some((c) => state.now.includes(c)); });
 
   try {

@@ -6,5 +6,6 @@
 きけん,こおる,凍結,snow,はい,hazards.csv
 きけん,どうぶつ,鹿などの飛び出し,deer,はい,hazards.csv
 たすけ,たよれる場所,見守り・相談先,people,はい,helps.csv
+たすけ,公衆電話,公衆電話,payphone,はい,helps.csv
 たすけ,AED,AED,aed,いいえ,helps.csv
 たすけ,避難場所,指定緊急避難場所,exit,いいえ,helps.csv

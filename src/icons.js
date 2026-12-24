@@ -14,8 +14,12 @@ export const ICONS = {
   list: s('<path d="M9 6h12M9 12h12M9 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3.500"/>'),
   stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.300 4h17.400a1.300 1.300 0 0 1 1.100 2l-8.700 14.300a1.300 1.300 0 0 1-2.200 0L2.200 6a1.300 1.300 0 0 1 1.100-2z" fill="currentColor"/><path d="M12 7v5.500M12 15.600v.1" stroke="var(--sign, #fff)" stroke-width="2.200" stroke-linecap="round"/></svg>',
   phone: s('<path d="M5 4h3.500l1.700 4.500-2.200 1.600a12 12 0 0 0 5.900 5.900l1.600-2.200L20 15.500V19a1.500 1.500 0 0 1-1.600 1.500C10.700 20 4 13.300 3.500 5.600A1.500 1.500 0 0 1 5 4z" fill="currentColor"/>'),
+  water: s('<circle cx="9" cy="6.500" r="2.600" fill="currentColor"/><path d="M12.500 12.500l5-6.500" stroke-width="2.600"/><path d="M3 13.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0M3 18.500c1.500 1.500 3 1.500 4.500 0s3-1.500 4.500 0 3 1.500 4.500 0 3-1.500 4.500 0"/>'),
+  payphone: s('<path d="M3.500 8.500C3.500 5 7 3.500 12 3.500S20.500 5 20.500 8.500v1.200a.8.800 0 0 1-.8.800h-3.400a.8.800 0 0 1-.8-.8V8.300C14.500 7.800 13.300 7.600 12 7.600s-2.500.2-3.500.7v1.400a.8.800 0 0 1-.8.800H4.300a.8.800 0 0 1-.8-.8z" fill="currentColor" stroke-width="1.200"/><path d="M9 11.500h6l3.500 4.500v3.500a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V16z" fill="currentColor"/><path d="M9.500 14.500h.01M12 14.500h.01M14.500 14.500h.01M9.500 17.500h.01M12 17.500h.01M14.500 17.500h.01" stroke="var(--sign, #fff)" stroke-width="1.900"/>'),
   send: s('<path d="M12 21s7-6.300 7-11.500A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21z" fill="currentColor"/><circle cx="12" cy="9.500" r="2.500" fill="var(--sign, #fff)" stroke="none"/>'),
   here: s('<circle cx="12" cy="12" r="6.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/>'),
+  next: s('<path d="M9 5l7 7-7 7" stroke-width="2.800"/>'),
+  back: s('<path d="M15 5l-7 7 7 7" stroke-width="2.800"/>'),
   close: s('<path d="M5 5l14 14M19 5L5 19" stroke-width="2.600"/>'),
   info: s('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1" stroke-width="2.400"/>'),
 };

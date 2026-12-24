@@ -2,7 +2,7 @@
 export const KINDS = ["くるま", "みとおし", "せまい", "くらい", "こおる", "どうぶつ"];
 export const WHEN = ["夜", "冬", "春", "登下校"];
 export const CERTAINTY = ["地点", "おおよそ", "未確定"];
-export const HELP_KINDS = ["たよれる場所", "AED", "避難場所"];
+export const HELP_KINDS = ["たよれる場所", "公衆電話", "AED", "避難場所"];
 const AREA = { south: 33.88, north: 34.08, west: 134.18, east: 134.47 };
 
 const inArea = (lat, lng) => lat >= AREA.south && lat <= AREA.north && lng >= AREA.west && lng <= AREA.east;
