@@ -1,98 +1,54 @@
-# KidsSafe
+# 神山町こども安全マップ（KidsSafe Kamiyama）
 
-> 日本語のREADMEはこちらです: [README.ja.md](README.ja.md)
+徳島県神山町の子どもが、ふだん通る道で「気をつける場所」と「たよれる場所」を確かめるための地図です。
+Code for FUKUI の [KidsSafe](https://github.com/code4fukui/kidssafe-template) をもとに、神山町での聞き取りを反映して作りました。サーバーもデータベースも使わず、CSVファイルを直すだけで更新できます。
 
-KidsSafe is a simple tool to create and share community safety maps. It's designed to be easily updated by editing CSV files, with no complex database or server setup required.
+*A child-safety map for Kamiyama, Tokushima, Japan, based on Code for FUKUI's KidsSafe. Static files only: edit the CSVs in `data/` and push.*
 
-The map is mobile-friendly, built with Leaflet, and can be deployed for free on GitHub Pages.
+## できること
 
+- **標識でわかる**：気をつける場所は黄色いひし形、助けてもらえる場所は青、避難場所は緑。色だけでなく、形と絵でも見分けられます。
+- **いま気をつける場所**：時刻と季節から、夜・冬・桜の時期・登下校の時間に合う場所を先に出します。
+- **こども／おとなの切り替え**：同じ場所を、子ども向けの言葉と、情報源つきの大人向けの説明で読めます。
+- **こまったとき**：110番・119番、いまいる場所を自分で選んだ相手に送る機能、近くの大人がいる場所、公衆電話のかけ方。
+- **電波が弱くても開ける**：一度開いた画面と、見た範囲の地図を端末に残します。
+- **印刷**：学校や家庭で配れるA4の一覧とQRコード。
 
-![KidsSafe user interface showing a map with custom icons, a header with the area name, and a menu button.](https://user-images.githubusercontent.com/155338/235282459-71701331-5079-408c-80a5-f938032738d2.png)
+## データを直す
 
+`edit.html` を開くと、地図を押して場所を足したり、文を直したりできます。保存したCSVを `data/` に上げると、自動で点検してから公開します。くわしくは [docs/運用手順書.md](docs/運用手順書.md) へ。
 
-## Demo
+## ファイル
 
-- [Echizen City Kunitaka Area](https://code4fukui.github.io/kunitaka)
-- [Fukui City Natsume Area](https://code4fukui.github.io/kidssafe-natsume)
-- [Echizen City Okamoto Area](https://code4fukui.github.io/kidssafe-okamoto)
+| 場所 | 中身 |
+| :-- | :-- |
+| `data/hazards.csv` | 気をつける場所 |
+| `data/helps.csv` | たよれる場所、AED、避難場所 |
+| `data/layers.csv` | 標識の種類、名前、最初に表示するか |
+| `config.js` | 地図の名前、中心、確認用表示の切り替え |
+| `src/` | プログラム |
+| `tools/check.mjs` | 公開前の点検 |
+| `vendor/` | 同梱している外部の部品 |
 
-## Features
-
-- **Interactive Maps:** Display safety locations with custom icons on a mobile-friendly map.
-- **CSV-Powered:** Manage all map data using simple CSV files, editable in Excel, Numbers, or any text editor.
-- **Layered Data:** Organize points of interest into distinct layers (e.g., "AED Locations," "110番の家").
-- **Easy Deployment:** Publish your map for free using GitHub Pages.
-- **Simple Sharing:** A QR code is automatically generated in the menu for easy sharing.
-- **Mobile-first controls:** Switch safety layers and find your location with thumb-friendly controls.
-- **Child safety points:** Add locally verified risks such as traffic, poor visibility, dark roads, water hazards, and sudden crossings.
-- **Audience-specific guidance:** Switch between instructions for children and for parents or community members.
-- **Community-sourced safety:** Turn interviews with police officers, children, parents, and residents into practical everyday safety guidance.
-- **Pending-location workflow:** Keep unverified reports in CSV without guessing their map position, and show how many still need location confirmation.
-- **Public phone layer:** Record public telephones that may be useful during emergencies.
-
-## How It Works
-
-The map is built from a two-tiered CSV structure:
-
-1.  **`data/layers.csv`:** This is the main configuration file. It defines the *layers* that will appear on the map, linking each layer name to a data file and an icon.
-2.  **CSV files in `data/locations/`:** These files contain the actual location data for each layer, including coordinates (`lat`/`lng` or `Geo3x3`) and other details.
-
-## Usage
-
-1.  **Create Repository:** Create a new repository from the [kidssafe-template](https://github.com/code4fukui/kidssafe-template/). Name it `kidssafe-` followed by your area name.
-2.  **Customize Settings:**
-    -   In `index.html`, update the `city`, `area`, and `githublink` values.
-3.  **Define Layers & Data:**
-    -   Edit `data/layers.csv` to define your map layers.
-    -   Create or update the corresponding CSV files in `data/locations/` with your location data.
-4.  **Deploy:**
-    -   In your new repository, go to `Settings` > `Pages`.
-    -   Under `Build and deployment`, select `GitHub Actions` as the source. This will publish your map automatically.
-
-For more details on updating data, refer to the [kidssafe-template](https://github.com/code4fukui/kidssafe-template/) documentation.
-
-## Data Format
-
-### `data/layers.csv` (Layer Configuration)
-
-This file defines the layers available on the map.
-
-| name | fn | icon | marker |
-| :--- | :--- | :--- | :--- |
-| Layer Display Name | Data Filename | Icon Filename | Optional text marker |
-
-**Example:**
-```csv
-name,fn,icon
-110番の家,./data/locations/house110.csv,house110_icon.png
-AED,./data/locations/aed.csv,aed.png
-交通事故発生箇所,./data/locations/accident.csv,aioi_8.png
-```
-
-### Location Data CSV (e.g., `data/locations/house110.csv`)
-
-These files contain the points for a specific layer. Each row is a point on the map. You must include coordinate columns (`lat` and `lng`, or `Geo3x3`). All other columns will be displayed in the popup info box.
-
-**Example:**
-```csv
-name,address,lat,lng
-"こども110番の家（田中商店）","福井県鯖江市新横江1-1-1",35.943,136.188
-"こども110番の家（鈴木理容所）","福井県鯖江市桜町2-2-2",35.945,136.189
-```
-
-## Development
-
-To run a local development server, you need [Deno](https://deno.land/).
+## 手元で動かす
 
 ```sh
-# Serve the project directory locally
-deno run -A --watch --allow-net --allow-read https://deno.land/std/http/file_server.ts
+npm start        # http://localhost:8000 （Python 3 を使います）
+npm run check    # データの点検
 ```
 
-## Attribution
+ビルドは不要です。
 
-- Map tiles by [Geospatial Information Authority of Japan](https://maps.gsi.go.jp/development/ichiran.html).
+## ほかの地域で使う
 
-## License
+`config.js` の地名・中心・範囲、`data/` のCSV、`src/check.js` の `AREA`（位置の点検範囲）と、`index.html`・`manifest.webmanifest` の名前を差し替えてください。
 
-[MIT](LICENSE)
+## ライセンスと出典
+
+- プログラム：[MIT](LICENSE)。もとの KidsSafe の著作権表示を残しています。
+- 地図：[国土地理院 地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)
+- 位置の一部：© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL）
+- 施設の情報：神山町、徳島県警察の公開資料（各行の「参考URL」）
+- 部品：[MapLibre GL JS](https://maplibre.org/)（BSD-3-Clause）、[QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）、[BIZ UDPゴシック](https://github.com/googlefonts/morisawa-biz-ud-gothic)（SIL OFL 1.1）
+
+この地図は安全を保証するものではありません。

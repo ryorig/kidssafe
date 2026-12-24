@@ -1,18 +1,54 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:">
-<link rel="stylesheet" href="./src/style.css?v=20261106">
-<script type="module">
-import { showKidsSafe } from "./src/kidssafe.js?v=20261106";
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>神山町こども安全マップ</title>
+<meta name="description" content="徳島県神山町の通学路や遊び場のまわりで、気をつける場所と、たよれる場所がわかる地図です。">
+<meta name="theme-color" content="#0a4a9e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
+<link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body data-view="map" data-mode="child">
+<header class="plate">
+  <h1 id="title">神山町こども安全マップ</h1>
+  <div class="mode" role="group" aria-label="説明の出し方">
+    <button type="button" data-mode-button="child" aria-pressed="true">こども</button>
+    <button type="button" data-mode-button="adult" aria-pressed="false">おとな</button>
+  </div>
+  <button type="button" class="plate-info" id="open-about" aria-label="この地図について"></button>
+</header>
+<p class="review" id="review" hidden>確認用です。掲載する内容は、公開前に確認しています。</p>
 
-onload = async () => {
-  showKidsSafe(
-    "徳島県名西郡",
-    "神山町",
-    "https://github.com/ryorig/kidssafe/",
-    {
-      center: [33.967225, 134.350531],
-      zoom: 13,
-    }
-  );
-};
-</script>
-</head></html>
+<main>
+  <section class="mapview" aria-label="地図">
+    <div id="map"></div>
+    <div class="over">
+      <button type="button" class="now" id="now" hidden></button>
+      <div class="signs" id="signs" role="group" aria-label="地図に出す標識"></div>
+    </div>
+    <p class="maperror" id="maperror" hidden>この端末では地図を表示できません。下の「リスト」から、すべての場所を確認できます。</p>
+    <article class="card" id="card" aria-live="polite" hidden></article>
+  </section>
+
+  <section class="panel listview" id="listview" aria-label="場所のリスト"></section>
+  <section class="panel sosview" id="sosview" aria-label="こまったとき"></section>
+</main>
+
+<nav class="tabs" aria-label="画面の切り替え">
+  <button type="button" data-tab="map" aria-current="page"></button>
+  <button type="button" data-tab="list"></button>
+  <button type="button" data-tab="sos"></button>
+</nav>
+
+<dialog id="about" aria-labelledby="about-title"></dialog>
+<p class="toast" id="toast" role="status"></p>
+<section id="print" aria-hidden="true"></section>
+<noscript>この地図を見るには、JavaScriptを有効にしてください。</noscript>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

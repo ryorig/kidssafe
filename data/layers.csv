@@ -1,7 +1,10 @@
-﻿name,fn,icon,marker
-子ども注意ポイント,./data/locations/child-safety.csv,,注意
-こども110番の家,./data/locations/kamiyama-house110.csv,,110
-AED,./data/locations/kamiyama-aed.csv,,AED
-見守り拠点,./data/locations/kamiyama-watch.csv,,見守り
-避難・防災拠点,./data/locations/kamiyama-shelter.csv,,避難
-公衆電話,./data/locations/kamiyama-public-phone.csv,,電話
+﻿区分,名称,おとな向け名称,icon,最初から表示,fn
+きけん,くるま,交通量・速度,car,はい,hazards.csv
+きけん,みとおし,見通しが悪い,eye,はい,hazards.csv
+きけん,せまい,道が狭い,narrow,はい,hazards.csv
+きけん,くらい,夜に暗い,moon,はい,hazards.csv
+きけん,こおる,凍結,snow,はい,hazards.csv
+きけん,どうぶつ,鹿などの飛び出し,deer,はい,hazards.csv
+たすけ,たよれる場所,見守り・相談先,people,はい,helps.csv
+たすけ,AED,AED,aed,いいえ,helps.csv
+たすけ,避難場所,指定緊急避難場所,exit,いいえ,helps.csv

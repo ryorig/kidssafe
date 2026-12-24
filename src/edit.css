@@ -1,0 +1,28 @@
+.edit .plate a { color: #fff; padding: 10px; }
+.edit main { display: grid; grid-template-columns: 380px 1fr; min-height: 0; }
+.edit .side { overflow-y: auto; padding: 14px 16px 24px; background: #fff; border-right: 2px solid #000; }
+.edit .formside { overflow-y: auto; padding: 18px 22px 32px; background: #fff; }
+.tabsline { display: grid; grid-template-columns: 1fr 1.4fr; border: 2px solid #000; border-radius: 8px; overflow: hidden; }
+.tabsline button { min-height: 44px; border: 0; background: #fff; font-size: 14px; font-weight: 700; }
+.tabsline button[aria-pressed="true"] { background: #000; color: #fff; }
+.edit .row { padding: 9px 8px; }
+.edit .row strong { font-size: 15px; }
+.edit .row-text > span { font-size: 13px; color: var(--sub); }
+.edit .row[aria-current] { background: var(--yellow); }
+.edit form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 18px; align-items: start; }
+.edit form .wide { grid-column: 1 / -1; }
+.edit form label, .edit fieldset { display: grid; gap: 3px; font-size: 14px; }
+.edit form label > span, .edit legend { font-weight: 700; padding: 0; }
+.edit input:not([type="checkbox"]), .edit select, .edit textarea { width: 100%; min-height: 44px; padding: 8px 10px; border: 2px solid #6b716e; border-radius: 6px; font: inherit; font-size: 16px; background: #fff; }
+.edit fieldset { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
+.edit .check { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 16px; }
+.edit .check input { width: 22px; height: 22px; accent-color: #000; }
+.edit small { color: var(--sub); font-size: 13px; flex-basis: 100%; }
+.edit #problems { color: var(--red); font-weight: 700; }
+.edit #problems li::before { content: "・"; }
+.edit .remove { justify-self: start; }
+#pick { height: 300px; margin-bottom: 16px; border: 2px solid #000; border-radius: 8px; overflow: hidden; }
+.savebar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 20px; border-top: 2px solid #000; background: #fff; }
+.savebar .big-button { width: auto; margin: 0; min-width: 240px; }
+.savebar .big-button:disabled { background: #9aa19e; cursor: not-allowed; }
+@media (max-width: 899px) { .edit main { display: block; overflow-y: auto; } .edit .side { border: 0; max-height: 46vh; } .savebar { flex-wrap: wrap; } }

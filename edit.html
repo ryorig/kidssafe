@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>データを直すページ｜神山町こども安全マップ</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
+<link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="./src/style.css">
+<link rel="stylesheet" href="./src/edit.css">
+</head>
+<body class="edit">
+<header class="plate"><h1>データを直すページ</h1><a href="./">地図を見る</a></header>
+<main>
+  <section class="side">
+    <div class="tabsline" role="group" aria-label="直すデータ">
+      <button type="button" data-file="hazards" aria-pressed="true">気をつける場所</button>
+      <button type="button" data-file="helps" aria-pressed="false">たよれる場所・AED・避難場所</button>
+    </div>
+    <button type="button" class="big-button" id="add">新しい場所を足す</button>
+    <ul id="rows"></ul>
+  </section>
+  <section class="formside">
+    <p class="guide" id="guide">左の一覧から直したい場所を選ぶか、「新しい場所を足す」を押してください。</p>
+    <div id="pick" hidden></div>
+    <form id="form" hidden></form>
+  </section>
+</main>
+<footer class="savebar">
+  <p id="status"></p>
+  <button type="button" class="big-button" id="save" disabled>CSVを保存する</button>
+</footer>
+<script type="module" src="./src/edit.js"></script>
+</body>
+</html>
