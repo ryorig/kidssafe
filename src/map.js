@@ -15,7 +15,7 @@ const circle = (lng, lat, m) => {
 };
 const fc = (features) => ({ type: "FeatureCollection", features });
 
-export const createMap = (container, config, { onSelect, onCluster }) => {
+export const createMap = (container, config, { onSelect, onCluster, onDrag }) => {
   const map = new maplibregl.Map({
     container, center: config.center, zoom: config.zoom, minZoom: 9.5, maxZoom: 18, maxBounds: config.bounds,
     attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
@@ -37,7 +37,7 @@ export const createMap = (container, config, { onSelect, onCluster }) => {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
-  let items = [], selected = null, ready = false, frame = 0, me = null;
+  let items = [], selected = null, ready = false, frame = 0, me = null, meAt = null;
   const drawn = new Map();
   const mapHeight = () => map.getContainer().clientHeight;
 
@@ -48,6 +48,9 @@ export const createMap = (container, config, { onSelect, onCluster }) => {
     map.getSource("sections").setData(fc(on.filter(ends).map((i) => ({ type: "Feature", properties: { id: i.id }, geometry: { type: "LineString", coordinates: i.path } }))));
     map.getSource("rough").setData(fc(on.filter((i) => i.certainty === "おおよそ" && !ends(i)).map((i) => ({ type: "Feature", properties: { id: i.id }, geometry: { type: "Polygon", coordinates: [circle(...i.pos, 60)] } }))));
   };
+
+  // 現在地のまわりに、位置のずれの大きさを薄い円で出す
+  const drawMe = () => { if (ready) map.getSource("me").setData(fc(meAt && meAt.accuracy > 15 ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circle(...meAt.pos, Math.min(meAt.accuracy, 3000))] } }] : [])); };
 
   const markerFor = (group) => {
     const el = document.createElement("button");
@@ -108,6 +111,8 @@ export const createMap = (container, config, { onSelect, onCluster }) => {
   const queue = () => { if (!frame) frame = requestAnimationFrame(layout); };
 
   map.on("load", () => {
+    map.addSource("me", { type: "geojson", data: fc([]) });
+    map.addLayer({ id: "me", type: "fill", source: "me", paint: { "fill-color": "#0a4a9e", "fill-opacity": 0.14, "fill-outline-color": "#0a4a9e" } });
     map.addSource("rough", { type: "geojson", data: fc([]) });
     map.addSource("sections", { type: "geojson", data: fc([]) });
     map.addLayer({ id: "rough", type: "fill", source: "rough", minzoom: 13, paint: { "fill-color": "#ffc60a", "fill-opacity": 0.28 } });
@@ -117,12 +122,14 @@ export const createMap = (container, config, { onSelect, onCluster }) => {
     map.addLayer({ id: "sections", type: "line", source: "sections", layout: { "line-join": "round" }, paint: { "line-color": "#ffc60a", "line-width": width(0.95), "line-dasharray": [1.6, 1.1] } });
     ready = true;
     drawShapes();
+    drawMe();
     for (const id of ["sections-case", "rough"]) {
       map.on("click", id, (e) => { const it = items.find((i) => i.id === e.features[0].properties.id); if (it) onSelect(it); });
       map.on("mouseenter", id, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; });
     }
   });
+  map.on("dragstart", () => onDrag());
   map.on("zoom", queue);
   map.on("moveend", queue);
   map.on("resize", queue);
@@ -151,10 +158,29 @@ export const createMap = (container, config, { onSelect, onCluster }) => {
       if (!b.isEmpty()) map.fitBounds(b, { padding: { top: 200, bottom: 90, left: 50, right: 50 }, duration: 0 });
     },
     setPhoto(on) { map.setLayoutProperty("photo", "visibility", on ? "visible" : "none"); map.setLayoutProperty("pale", "visibility", on ? "none" : "visible"); },
-    showMe([lng, lat]) {
-      if (!me) { const el = document.createElement("span"); el.className = "me"; me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map); }
-      me.setLngLat([lng, lat]);
-      map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15) });
+    setMe(at) {
+      meAt = at;
+      if (!at) { me?.remove(); me = null; drawMe(); return; }
+      if (!me) {
+        const el = document.createElement("span");
+        el.className = "me"; el.setAttribute("role", "img"); el.setAttribute("aria-label", "いまいる場所");
+        me = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat(at.pos).addTo(map);
+      }
+      const el = me.getElement();
+      el.style.zIndex = 4;
+      el.classList.remove("is-old");
+      const facing = Number.isFinite(at.heading);
+      el.classList.toggle("is-facing", facing);
+      me.setLngLat(at.pos).setRotation(facing ? at.heading : 0);
+      if (!at.inside) map.setMaxBounds(null); // 町の外にいるときは、そこまで地図を動かせるようにする
+      drawMe();
+    },
+    markOld() { me?.getElement().classList.add("is-old"); },
+    goToMe({ jump = false, zoomIn = false } = {}) {
+      if (!meAt) return;
+      const view = { center: meAt.pos, zoom: zoomIn ? Math.max(map.getZoom(), 15.5) : map.getZoom() };
+      const c = map.getCenter(), away = Math.hypot(c.lng - meAt.pos[0], c.lat - meAt.pos[1]) > 0.3;
+      jump || away ? map.jumpTo(view) : map.easeTo({ ...view, duration: 600 });
     },
     resize() { map.resize(); },
   };

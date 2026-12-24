@@ -47,7 +47,7 @@ const meters = (a, b) => {
   const k = Math.cos((a[1] * Math.PI) / 180);
   return Math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110940);
 };
-const far = (m) => (m < 950 ? `約${Math.max(10, Math.round(m / 10) * 10)}m` : `約${(m / 1000).toFixed(1)}km`);
+const far = (m) => (m >= 9950 ? `約${Math.round(m / 1000).toLocaleString("ja-JP")}km` : m < 950 ? `約${Math.max(10, Math.round(m / 10) * 10)}m` : `約${(m / 1000).toFixed(1)}km`);
 const layerOf = (kind) => state.layers.find((l) => l["名称"] === kind);
 const hazards = () => state.items.filter((i) => i.shape === "warn");
 const visible = (i) => i.kinds.some((k) => state.on.has(k));
@@ -70,7 +70,7 @@ const setMode = (mode) => {
   if (state.selected) renderCard(state.selected);
 };
 let toastTimer;
-const toast = (text) => { const t = $("#toast"); t.textContent = text; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), 4500); };
+const toast = (text, ms = 4500) => { const t = $("#toast"); t.textContent = text; t.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-on"), ms); };
 
 /* ---------- 標識の切り替え ---------- */
 const signFor = (kind, size) => {
@@ -134,6 +134,7 @@ const select = (i, opt) => {
   i.kinds.some((k) => state.on.has(k)) || (state.on.add(i.kinds[0]), refresh());
   if (state.view !== "map" && !desktop.matches) setView("map");
   renderCard(i);
+  if (track.mode === "follow" && state.me) setTrack("show"); // 選んだ場所を見ている間は、追いかけない
   map?.select(i.id, opt);
   history.replaceState(null, "", `#${i.id}`);
 };
@@ -159,7 +160,7 @@ const renderList = () => {
     areas.forEach((a) => kids.push(group(a, rest.filter((i) => i.area === a))));
   }
   $("#listview").replaceChildren(
-    h("div", { class: "panel-head" }, h("h2", {}, "通る道をたしかめよう"), h("button", { type: "button", class: "plain", onclick: locate }, icon("here"), state.me ? "場所をはかり直す" : "近い順にする")),
+    h("div", { class: "panel-head" }, h("h2", {}, "通る道をたしかめよう"), h("button", { type: "button", class: "plain", onclick: () => (track.mode === "off" ? startTrack() : stopTrack()) }, icon("here"), track.mode === "off" ? "近い順にする" : "近い順をやめる")),
     ...(list.length ? kids.filter(Boolean) : [h("p", { class: "empty" }, "標識がすべて消えています。上の標識を押すと、場所が出ます。")]),
   );
 };
@@ -174,27 +175,75 @@ const where = () => new Promise((ok, ng) => {
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 },
   );
 });
-const locate = async () => {
-  toast("いまいる場所を調べています");
-  try {
-    const { pos } = await where();
-    state.me = pos;
-    const [[w, s], [e, n]] = config.bounds;
-    const inside = pos[0] > w && pos[0] < e && pos[1] > s && pos[1] < n;
-    if (inside) map?.showMe(pos);
-    renderList();
-    toast(inside ? "いまいる場所がわかりました" : "いまは地図の外にいるようです");
-  } catch (err) { toast(err.message); }
+const inLine = /\bLine\//i.test(navigator.userAgent);
+const LOCATION_ERROR = {
+  1: inLine ? "LINEの中では現在地を使えないことがあります。右下や右上のメニューから、SafariやChromeで開いてください。" : "位置情報が許可されていません。ブラウザの設定で、このサイトの位置情報を「許可」にして、もう一度押してください。",
+  2: "いまいる場所がわかりませんでした。端末の位置情報がオンか確かめて、もう一度押してください。",
+  3: "いまいる場所を調べるのに時間がかかっています。空が見える所で、もう一度押してください。",
+};
+// track.mode … off：使わない / follow：地図が現在地を追いかける / show：印だけ動く
+const track = { mode: "off", watch: null, inside: true, listed: null };
+const insideMap = ([lng, lat]) => { const [[w, s], [e, n]] = config.bounds; return lng > w && lng < e && lat > s && lat < n; };
+const setTrack = (mode) => {
+  track.mode = mode;
+  const b = $("#locate");
+  if (b) { b.setAttribute("aria-pressed", String(mode === "follow")); b.classList.toggle("is-on", mode !== "off"); b.setAttribute("aria-label", mode === "off" ? "現在地を出す" : mode === "follow" ? "現在地を消す" : "現在地にもどる"); }
+  $("#away").hidden = mode === "off" || !state.me || track.inside;
+};
+const onPosition = (p) => {
+  const first = !state.me, before = state.me, wasInside = track.inside;
+  state.me = [p.coords.longitude, p.coords.latitude];
+  track.inside = insideMap(state.me);
+  map?.setMe({ pos: state.me, accuracy: p.coords.accuracy, heading: p.coords.speed > 0.5 ? p.coords.heading : null, inside: track.inside });
+  if (track.mode === "follow") map?.goToMe({ jump: first && !track.inside, zoomIn: first });
+  setTrack(track.mode);
+  if (first || (wasInside && !track.inside)) toast(!track.inside ? "現在地は神山町の外です" : p.coords.accuracy > 200 ? `現在地が${Math.round(p.coords.accuracy / 100) * 100}mくらいずれているかもしれません。空が見える所だと正確になります` : "現在地を出しました。歩くと印も動きます");
+  // 30m以上動いたら、近い順を並べ直す（リストを操作しているときは待つ）
+  if (first || !track.listed || (meters(track.listed, state.me) > 30 && !$("#listview").contains(document.activeElement))) { track.listed = state.me; renderList(); }
+  if (state.selected && (first || meters(before, state.me) > 10)) { const c = $("#card"), y = c.scrollTop; renderCard(state.selected); c.scrollTop = y; }
+};
+const onPositionError = (e, retried) => {
+  if (state.me && e.code !== 1) { map?.markOld(); return; } // 一度わかったあとは、最後の場所を薄く残す
+  if (e.code === 3 && !retried) { startWatch(false); return; } // 正確な測位が無理なら、おおまかな測位でもう一度
+  stopTrack();
+  toast(LOCATION_ERROR[e.code] ?? LOCATION_ERROR[2], 9000);
+};
+const startWatch = (precise = true) => {
+  if (track.watch !== null) navigator.geolocation.clearWatch(track.watch);
+  track.watch = navigator.geolocation.watchPosition(onPosition, (e) => onPositionError(e, !precise), { enableHighAccuracy: precise, timeout: 15000, maximumAge: 5000 });
+};
+const startTrack = () => {
+  if (!navigator.geolocation) { toast("この端末では、現在地を使えません。", 9000); return; }
+  setTrack("follow");
+  toast("現在地を調べています");
+  startWatch();
+};
+const stopTrack = () => {
+  if (track.watch !== null) navigator.geolocation.clearWatch(track.watch);
+  track.watch = null; track.listed = null;
+  const wasAway = state.me && !track.inside;
+  state.me = null; track.inside = true;
+  map?.setMe(null);
+  if (wasAway) map?.fitAll();
+  setTrack("off"); renderList();
+  if (state.selected) renderCard(state.selected);
+};
+const locate = () => {
+  if (track.mode === "off") return startTrack();
+  if (track.mode === "follow") { if (!state.me) return; stopTrack(); toast("現在地を消しました"); return; }
+  setTrack("follow"); map?.goToMe({ zoomIn: true });
 };
 
 /* ---------- こまったとき ---------- */
 const landmark = (pos) => state.items.filter((i) => i.pos && i.kinds[0] !== "AED").map((i) => [meters(pos, i.pos), i]).sort((a, b) => a[0] - b[0])[0];
+let sosPos = null, sortHelps = () => {};
 const share = async (out) => {
   out.replaceChildren(h("p", {}, "いまいる場所を調べています。"));
   let got;
   try { got = await where(); } catch (err) { out.replaceChildren(h("p", { class: "warnline" }, err.message)); return; }
   const { pos, accuracy } = got;
-  state.me = pos;
+  sosPos = pos;
+  sortHelps();
   const near = landmark(pos);
   const time = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }).format(new Date());
   const place = near && near[0] < 1500 ? `「${near[1].name}」から${far(near[0])}の所です。` : "";
@@ -215,8 +264,13 @@ const share = async (out) => {
 };
 const renderSos = () => {
   const helps = state.items.filter((i) => i.kinds[0] === "たよれる場所" && i.pos);
-  if (state.me) helps.sort((a, b) => meters(state.me, a.pos) - meters(state.me, b.pos));
-  const out = h("div", { class: "share-out" });
+  const out = h("div", { class: "share-out" }), helpList = h("ul");
+  sortHelps = () => {
+    const from = state.me ?? sosPos;
+    if (from) helps.sort((a, b) => meters(from, a.pos) - meters(from, b.pos));
+    helpList.replaceChildren(...helps.map(row));
+  };
+  sortHelps();
   put($("#sosview"),
     h("div", { class: "sos-lead" }, icon("stop"), h("div", {}, h("h2", {}, "まず、近くの大人をよぼう"), h("p", {}, "お店や家の人でもだいじょうぶ。大きな声で「助けて」と言おう。"))),
     h("div", { class: "calls" },
@@ -227,7 +281,7 @@ const renderSos = () => {
       h("h2", {}, "家の人に、いまいる場所を送る"),
       h("p", {}, "ボタンを押したときだけ場所を調べます。送る相手は自分でえらびます。"),
       h("button", { type: "button", class: "big-button", onclick: () => share(out) }, icon("here"), "いまいる場所を調べる"), out) : null,
-    h("section", { class: "block" }, h("h2", {}, "大人がいる場所"), h("ul", {}, helps.map(row))),
+    h("section", { class: "block" }, h("h2", {}, "大人がいる場所"), helpList),
     h("section", { class: "block" }, h("h2", {}, "公衆電話のかけ方"),
       h("p", {}, "スマホがなくても、公衆電話からかけられます。"),
       h("dl", { class: "phone" },
@@ -259,7 +313,7 @@ const renderAbout = () => {
     h("p", {}, "この地図は安全を約束するものではありません。のっていない危険もあります。現地の標識や天気、交通の様子を優先してください。"),
     h("p", {}, "避難場所は、災害の種類によって使えないことがあります。くわしくは", link(config.shelterList, "町の避難施設一覧"), "を見てください。"),
     h("h3", {}, "いまいる場所の扱い"),
-    h("p", {}, "位置情報は、ボタンを押したときに端末の中だけで使います。この地図が記録したり、どこかへ送ったりすることはありません。"),
+    h("p", {}, "「現在地」を押すと、青い丸で自分の場所が出て、歩くと一緒に動きます。もう一度押すと消えます。位置情報は端末の中だけで使い、この地図が記録したり、どこかへ送ったりすることはありません。"),
     h("h3", {}, "配る・印刷する"),
     h("div", { class: "share" }, qrSvg(pageUrl()), h("div", {}, h("p", {}, "このQRコードから地図を開けます。"), h("button", { type: "button", class: "plain", onclick: () => window.print() }, "一覧を印刷する"))),
     h("h3", {}, "地図を直す人へ"),
@@ -294,6 +348,7 @@ const start = async () => {
   document.querySelectorAll("[data-mode-button]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.modeButton)));
   $("#open-about").addEventListener("click", () => { renderAbout(); $("#about").showModal(); });
   $("#about").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+  $("#away button").addEventListener("click", () => { setTrack("show"); map?.fitAll(); });
   $("#now").addEventListener("click", () => setView("list"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#card").hidden) closeCard(); });
 
@@ -307,9 +362,9 @@ const start = async () => {
 
   try {
     const { createMap } = await import("./map.js");
-    map = createMap("map", config, { onSelect: (i) => select(state.items.find((x) => x.id === i.id)), onCluster: chooser });
+    map = createMap("map", config, { onSelect: (i) => select(state.items.find((x) => x.id === i.id)), onCluster: chooser, onDrag: () => { if (track.mode === "follow" && state.me) setTrack("show"); } });
     $(".mapview").append(h("div", { class: "maptools" },
-      h("button", { type: "button", onclick: locate, "aria-label": "いまいる場所" }, icon("here")),
+      h("button", { type: "button", id: "locate", class: "locate", onclick: locate, "aria-label": "現在地を出す", "aria-pressed": "false" }, icon("here"), h("span", {}, "現在地")),
       h("button", { type: "button", "aria-pressed": "false", onclick: (e) => { const b = e.currentTarget, on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); map.setPhoto(on); } }, "写真")));
   } catch (err) { console.warn(err); $("#maperror").hidden = false; }
 
@@ -319,7 +374,7 @@ const start = async () => {
   const first = state.items.find((i) => `#${i.id}` === decodeURIComponent(location.hash));
   if (first) select(first);
   document.body.classList.add("is-ready");
-  if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("./sw.js");
+  if ("serviceWorker" in navigator && isSecureContext) navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("オフライン用の保存を使えません", err));
 };
 start().catch((err) => {
   console.error(err);

@@ -68,12 +68,19 @@ body[data-view="list"] .listview, body[data-view="sos"] .sosview { visibility: v
 .pin.is-selected .sign { --s: 62px; }
 .pin.is-now .sign-warn::before { animation: call 1.1s ease-out 3; }
 @keyframes call { from { box-shadow: 0 0 0 0 var(--yellow); } to { box-shadow: 0 0 0 16px rgb(255 198 10 / 0); } }
-.me { width: 22px; height: 22px; border-radius: 50%; background: var(--blue); border: 4px solid #fff; box-shadow: 0 0 0 2px var(--blue); }
+.me { width: 24px; height: 24px; border-radius: 50%; background: var(--blue); border: 4px solid #fff; box-shadow: 0 0 0 2px var(--blue); pointer-events: none; }
+.me.is-facing::before { content: ""; position: absolute; left: 50%; top: -17px; translate: -50%; border: 8px solid transparent; border-top: 0; border-bottom: 11px solid var(--blue); }
+.me.is-old { background: #6b716e; box-shadow: 0 0 0 2px #6b716e; }
 
 .maptools { position: absolute; z-index: 3; right: 10px; bottom: 112px; display: grid; gap: 8px; }
 .maptools button { width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid #000; border-radius: 8px; background: #fff; font-size: 14px; font-weight: 700; }
 .maptools button[aria-pressed="true"] { background: #000; color: #fff; }
 .maptools .ico { width: 26px; height: 26px; }
+.maptools .locate { width: 60px; height: 60px; margin-left: -12px; align-content: center; gap: 1px; font-size: 12px; line-height: 1.2; }
+.maptools .locate.is-on { border-color: var(--blue); color: var(--blue); }
+.maptools .locate[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.away { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 14px; background: #fff; border-bottom: 2px solid #000; font-size: 14px; }
+.away button { min-height: 44px; padding: 0 14px; border: 2px solid #000; border-radius: 8px; background: #fff; font-weight: 700; }
 .maplibregl-ctrl-group { border: 2px solid #000; border-radius: 8px !important; box-shadow: none !important; overflow: hidden; }
 .maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
 .maplibregl-ctrl-attrib { font-size: 11px; }
