@@ -1,5 +1,7 @@
 # 神山町こども安全マップ（KidsSafe Kamiyama）
 
+> **デモ版です。** 場所と内容は聞き取りをもとにしたもので、現地での確認はこれからです。
+
 徳島県神山町の子どもが、ふだん通る道で「気をつける場所」と「たよれる場所」を確かめるための地図です。
 Code for FUKUI の [KidsSafe](https://github.com/code4fukui/kidssafe-template) をもとに、神山町での聞き取りを反映して作りました。サーバーもデータベースも使わず、CSVファイルを直すだけで更新できます。
 
@@ -28,7 +30,7 @@ Code for FUKUI の [KidsSafe](https://github.com/code4fukui/kidssafe-template) �
 | `data/hazards.csv` | 気をつける場所 |
 | `data/helps.csv` | たよれる場所、公衆電話、AED、避難場所 |
 | `data/layers.csv` | 標識の種類、名前、最初に表示するか |
-| `config.js` | 地図の名前、中心、確認用表示の切り替え |
+| `config.js` | 地図の名前、中心、デモ版の表示の切り替え |
 | `src/steps.js` | 「助けるとき」の手順と、もとの資料 |
 | `src/` | プログラム |
 | `tools/check.mjs` | 公開前の点検 |

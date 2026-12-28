@@ -340,12 +340,14 @@ const renderSos = () => {
 /* ---------- この地図について ---------- */
 const qrSvg = (url) => { const q = qrcode(0, "M"); q.addData(url); q.make(); const d = h("div", { class: "qr" }); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); return d; };
 const pageUrl = () => location.origin + location.pathname;
+const fullTitle = () => config.title + (config.demo ? "（デモ版）" : "");
 const renderAbout = () => {
   const hz = hazards(), onMap = hz.filter((i) => i.pos).length;
   const d = $("#about");
   d.replaceChildren(
     h("button", { type: "button", class: "card-close", "aria-label": "閉じる", icon: "close", onclick: () => d.close() }),
     h("h2", { id: "about-title" }, "この地図について"),
+    config.demo ? h("p", {}, h("strong", {}, "この地図はデモ版です。"), "場所と内容は町の人への聞き取りをもとにしたもので、現地での確認はこれからです。") : null,
     h("p", {}, `${config.area}の子どもが、ふだん通る道で気をつける場所を集めた地図です。町の人、警察の人、高校生から聞いた話をもとに作りました。`),
     h("h3", {}, "だれが、いつ使う地図？"),
     h("ul", {}, h("li", {}, "子ども：出かける前に、通る道を確かめる"), h("li", {}, "家の人：通学路や遊び場を、子どもと一緒に話す"), h("li", {}, "学校・地域：見守りや安全の授業で使う")),
@@ -369,7 +371,7 @@ const renderAbout = () => {
 };
 const renderPrint = () => {
   $("#print").replaceChildren(
-    h("header", {}, h("div", {}, h("h1", {}, config.title), h("p", {}, "家の人と一緒に読んで、通る道に印をつけよう。")), qrSvg(pageUrl())),
+    h("header", {}, h("div", {}, h("h1", {}, fullTitle()), h("p", {}, "家の人と一緒に読んで、通る道に印をつけよう。")), qrSvg(pageUrl())),
     h("table", {}, h("thead", {}, h("tr", {}, ["通る", "場所", "気をつけること", "家で話すこと"].map((t) => h("th", {}, t)))),
       h("tbody", {}, [...hazards()].sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area)).map((i) => h("tr", {}, h("td", {}, "□"), h("td", {}, h("b", {}, i.name), h("br"), `${i.area}　${i.kinds.join("・")}`), h("td", {}, i.child), h("td", {}, i.talk))))),
     h("p", {}, `${config.updated}時点。聞き取りをもとにしたもので、安全を約束するものではありません。こまったときは、近くの大人・110番・119番へ。`),
@@ -385,9 +387,9 @@ const refresh = () => {
 const chooser = (list) => { state.selected = null; cardShell(h("h2", { class: "chooser" }, "この場所には、いくつか標識があります"), h("ul", {}, list.map((i) => row(state.items.find((x) => x.id === i.id))))); };
 
 const start = async () => {
-  document.title = config.title;
+  document.title = fullTitle();
   $("#title").replaceChildren(h("span", {}, config.area), h("span", {}, config.title.replace(config.area, "")));
-  $("#review").hidden = !config.review;
+  $("#demo").hidden = !config.demo;
   $("#open-about").innerHTML = ICONS.info;
   [["map", "地図", "map"], ["list", "リスト", "list"], ["sos", "こまったとき", "stop"]].forEach(([k, t, i]) => $(`[data-tab=${k}]`).append(icon(i), h("b", {}, t), k === "sos" ? h("small", {}, "110番・119番") : ""));
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.tab)));
