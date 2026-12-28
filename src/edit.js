@@ -5,8 +5,8 @@ import { CERTAINTY, checkAll, checkHazard, checkHelp, HELP_KINDS, KINDS, WHEN } 
 
 const $ = (s) => document.querySelector(s);
 const FILES = {
-  hazards: { check: checkHazard, prefix: "K-", many: { 種類: KINDS, とくに注意: WHEN }, one: { 位置の確かさ: CERTAINTY, 承認: ["未承認", "承認済み"] }, long: ["こども向け", "気をつけること", "家で話すこと"],
-    hint: { id: "ほかと重ならない番号", こども向け: "小学生が読んでわかる言葉で、2文まで", 気をつけること: "大人向け。何が危なくて、どうするか", 家で話すこと: "親子で話すきっかけになる質問を1つ", 情報源: "「地域住民」「町役場の聞き取り」など。名前は書かない", 確認状況: "「聞き取り（現地は未確認）」「現地で確認」など", 区間: "道の区間だけ使う欄。空のままで大丈夫です" } },
+  hazards: { check: checkHazard, prefix: "K-", many: { 種類: KINDS, とくに注意: WHEN }, one: { 位置の確かさ: CERTAINTY, 承認: ["未承認", "承認済み"] }, long: ["こども向け", "気をつけること"],
+    hint: { id: "ほかと重ならない番号", こども向け: "小学生が読んでわかる言葉で、2文まで", 気をつけること: "大人向け。何が危なくて、どうするか", 情報源: "「地域住民」「町役場の聞き取り」など。名前は書かない", 確認状況: "「聞き取り（現地は未確認）」「現地で確認」など", 区間: "道の区間だけ使う欄。空のままで大丈夫です" } },
   helps: { check: checkHelp, prefix: "S-", many: {}, one: { 種類: HELP_KINDS, 位置の確かさ: CERTAINTY, 承認: ["未承認", "承認済み"] }, long: ["メモ"], hint: { 災害: "避難場所のときだけ。町の一覧どおりに書く", 情報源: "「神山町」「現地で確認」など" } },
 };
 const state = { file: "hazards", data: {}, at: null, changed: new Set() };

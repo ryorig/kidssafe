@@ -36,7 +36,7 @@ const desktop = matchMedia("(min-width: 900px)");
 const point = (r) => (r.lat !== "" && r.lng !== "" && r.lat !== undefined ? [Number(r.lng), Number(r.lat)] : null);
 const hazard = (r) => ({
   id: r.id, name: r["名称"], area: r["地区"], kinds: r["種類"].split("・"), when: r["とくに注意"].split("・").filter(Boolean),
-  child: r["こども向け"], adult: r["気をつけること"], talk: r["家で話すこと"], pos: point(r),
+  child: r["こども向け"], adult: r["気をつけること"], pos: point(r),
   path: r["区間"] ? r["区間"].split(";").map((p) => p.trim().split(/\s+/).map(Number).reverse()) : null,
   certainty: r["位置の確かさ"], source: r["情報源"], checked: r["確認状況"], url: r["参考URL"], updated: r["更新日"], shape: "warn",
 });
@@ -133,7 +133,6 @@ const details = (i) => {
   const adult = state.mode === "adult";
   return [
     h("p", { class: "say" }, adult ? i.adult : i.child),
-    i.talk ? h("div", { class: "talk" }, h("strong", {}, adult ? "お子さんに聞いてみる" : "家の人と話そう"), h("p", {}, i.talk)) : null,
     i.certainty !== "地点" ? h("p", { class: "note" }, i.certainty === "おおよそ" ? "地図の場所は、おおよその位置です。" : "正確な場所を確認中のため、地図には出していません。") : null,
     adult ? h("dl", {}, fact("種類", i.kinds.map((k) => layerOf(k)["おとな向け名称"]).join("、")), fact("とくに注意", i.when.map((c) => LABELS[c]).join("、")), fact("情報源", i.source), fact("確認状況", i.checked), fact("更新日", i.updated), fact("管理番号", i.id)) : null,
     adult && i.url ? h("p", {}, link(i.url, "関係する公的資料を見る")) : null,
@@ -372,8 +371,8 @@ const renderAbout = () => {
 const renderPrint = () => {
   $("#print").replaceChildren(
     h("header", {}, h("div", {}, h("h1", {}, fullTitle()), h("p", {}, "家の人と一緒に読んで、通る道に印をつけよう。")), qrSvg(pageUrl())),
-    h("table", {}, h("thead", {}, h("tr", {}, ["通る", "場所", "気をつけること", "家で話すこと"].map((t) => h("th", {}, t)))),
-      h("tbody", {}, [...hazards()].sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area)).map((i) => h("tr", {}, h("td", {}, "□"), h("td", {}, h("b", {}, i.name), h("br"), `${i.area}　${i.kinds.join("・")}`), h("td", {}, i.child), h("td", {}, i.talk))))),
+    h("table", {}, h("thead", {}, h("tr", {}, ["通る", "場所", "気をつけること"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, [...hazards()].sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area)).map((i) => h("tr", {}, h("td", {}, "□"), h("td", {}, h("b", {}, i.name), h("br"), `${i.area}　${i.kinds.join("・")}`), h("td", {}, i.child))))),
     h("p", {}, `${config.updated}時点。聞き取りをもとにしたもので、安全を約束するものではありません。こまったときは、近くの大人・110番・119番へ。`),
   );
 };

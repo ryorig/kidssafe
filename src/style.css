@@ -101,8 +101,6 @@ body[data-view="list"] .listview, body[data-view="sos"] .sosview { visibility: v
 .card-head p { color: var(--sub); font-size: 14px; }
 .say { font-size: 17px; line-height: 1.75; max-width: 34em; }
 [data-mode="child"] .say { font-size: 20px; line-height: 1.7; font-weight: 700; }
-.talk { margin-top: 14px; padding: 10px 14px; border-left: 6px solid var(--blue); background: #eef3fa; }
-.talk strong { font-size: 14px; color: var(--blue); }
 .note { margin-top: 10px; font-size: 14px; color: var(--sub); }
 .card dl, .phone { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 14px 0; font-size: 15px; }
 dt { color: var(--sub); }
@@ -228,7 +226,6 @@ dialog li::before { content: "・"; }
   #print th { background: #ffc60a; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   #print th:first-child { width: 11mm; white-space: nowrap; }
   #print th:nth-child(2) { width: 52mm; }
-  #print th:nth-child(4) { width: 48mm; }
   #print td:first-child { text-align: center; font-size: 13pt; line-height: 1; }
   #print tr { break-inside: avoid; }
 }
